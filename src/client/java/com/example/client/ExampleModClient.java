@@ -50,7 +50,6 @@ public class ExampleModClient implements ClientModInitializer {
         });
     }
 
-    // --- ОКНО CLICKGUI (ТОЛЬКО AUTOSPRINT) ---
     public static class K3dClickGui extends Screen {
         private String selectedCategory = "Movement";
         private String searchQuery = "";
@@ -70,7 +69,6 @@ public class ExampleModClient implements ClientModInitializer {
             int startX = (this.width - totalW) / 2;
             int startY = (this.height - totalH) / 2 + 12;
 
-            // Верхняя палитра акцентов
             int paletteW = 136, paletteH = 22;
             int paletteX = (this.width - paletteW) / 2;
             int paletteY = startY - 30;
@@ -86,7 +84,6 @@ public class ExampleModClient implements ClientModInitializer {
                 ctx.fill(cx, cy, cx + 12, cy + 12, accents[i]);
             }
 
-            // Левый сайдбар
             int sideW = 145;
             ctx.fill(startX, startY, startX + sideW, startY + totalH, 0xF2131722);
             drawBorder(ctx, startX, startY, sideW, totalH, 0xFF232A3B);
@@ -109,13 +106,11 @@ public class ExampleModClient implements ClientModInitializer {
                 catY += 26;
             }
 
-            // Поле поиска
             int searchY = startY + totalH - 68;
             ctx.fill(startX + 10, searchY, startX + sideW - 10, searchY + 20, 0xFF1B2030);
             drawBorder(ctx, startX + 10, searchY, sideW - 20, 20, searching ? accentColor : 0xFF262E42);
             ctx.drawTextWithShadow(textRenderer, searchQuery.isEmpty() ? "Search" : searchQuery, startX + 16, searchY + 6, searchQuery.isEmpty() ? 0xFF5A657D : 0xFFFFFFFF);
 
-            // Профиль снизу
             int profY = startY + totalH - 40;
             ctx.fill(startX + 10, profY, startX + sideW - 10, profY + 30, 0xFF181D2B);
             String username = client != null && client.getSession() != null ? client.getSession().getUsername() : "Player";
@@ -123,7 +118,6 @@ public class ExampleModClient implements ClientModInitializer {
             ctx.drawTextWithShadow(textRenderer, "Subscription Free", startX + 16, profY + 16, 0xFF7B869C);
             ctx.fill(startX + 16, profY + 26, startX + sideW - 16, profY + 28, accentColor);
 
-            // Правая панель
             int mainX = startX + sideW + 8;
             int mainW = totalW - sideW - 8;
             ctx.fill(mainX, startY, mainX + mainW, startY + totalH, 0xF2131722);
@@ -215,4 +209,10 @@ public class ExampleModClient implements ClientModInitializer {
         }
     }
 
-    // --- ГЛАВНОЕ МЕНЮ K3D VISUALS ---
+    public static class K3dTitleScreen extends Screen {
+        public K3dTitleScreen() {
+            super(Text.literal("K3D Visuals"));
+        }
+
+        @Override
+        public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
