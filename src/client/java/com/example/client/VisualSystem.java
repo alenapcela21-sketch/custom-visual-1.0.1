@@ -45,11 +45,11 @@ public class VisualSystem {
         }
 
         public String getCurrentMode() {
-            return (modes != null && modes.length > 0) ? modes[modeIndex] : "";
+            return (modes != null && modes.length != 0) ? modes[modeIndex] : "";
         }
 
         public void nextMode() {
-            if (modes != null && modes.length > 0) {
+            if (modes != null && modes.length != 0) {
                 modeIndex = (modeIndex + 1) % modes.length;
             }
         }
@@ -66,6 +66,7 @@ public class VisualSystem {
         MODULES.put("HitParticles", new VisualModule("HitParticles", "Visual", true, 0xFF5B8DEF, null, false));
         MODULES.put("WorldVisuals", new VisualModule("WorldVisuals", "Visual", true, 0xFF5B8DEF, null, false));
         MODULES.put("Custom World", new VisualModule("Custom World", "Visual", true, 0xFF9B59B6, "Частицы", true, "Звезды", "Снежинки", "Искры"));
+        MODULES.put("Animations", new VisualModule("Animations", "Visual", true, 0xFF5B8DEF, null, false, "Плавная", "Разбивания"));
     }
 
     public static VisualModule getModule(String name) {
@@ -154,4 +155,3 @@ public class VisualSystem {
         }
     }
 }
-
