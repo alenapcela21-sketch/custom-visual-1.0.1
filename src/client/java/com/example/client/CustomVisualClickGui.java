@@ -175,3 +175,51 @@ public class CustomVisualClickGui extends Screen {
         }
 
         List<VisualSystem.VisualModule> vis = new ArrayList<>();
+        for (VisualSystem.VisualModule m : VisualSystem.MODULES.values()) {
+            if ((search.isEmpty() ? m.category.equalsIgnoreCase(selCat) : true) && (search.isEmpty() || m.name.toLowerCase().contains(search.toLowerCase()))) vis.add(m);
+        }
+        int cw = (mw - 36) / 2, y0 = sy + 38, y1 = sy + 38;
+        for (int i = 0; i != vis.size(); i++) {
+            VisualSystem.VisualModule m = vis.get(i);
+            int col = i % 2, cx = mxX + 14 + col * (cw + 8), cardY = (col == 0) ? y0 : y1;
+            boolean exp = m.name.equals(expMod);
+            int ch = exp ? (56 + (m.extraName != null ? 20 : 0) + (m.modes != null && m.modes.length != 0 ? 20 : 0)) : 28;
+            if (mx >= cx && mx < cx + cw + 1 && my >= cardY && my < cardY + ch + 1) {
+                if (my < cardY + 29) {
+                    if (mx >= cx + cw - 44 && mx < cx + cw - 15) m.enabled = !m.enabled;
+                    else if (btn == 0) expMod = exp ? null : m.name;
+                } else if (exp) {
+                    int oy = cardY + 34;
+                    for (int c = 0; c != accents.length; c++) {
+                        if (Math.hypot(mx - (cx + 46 + c * 18), my - (oy + 4)) < 8) { m.color = accents[c]; return true; }
+                    }
+                    if (m.extraName != null) { oy += 20; if (my >= oy - 4 && my < oy + 13) { m.extraToggle = !m.extraToggle; return true; } }
+                    if (m.modes != null && m.modes.length != 0) { oy += 20; if (my >= oy - 4 && my < oy + 13) { m.nextMode(); return true; } }
+                }
+                return true;
+            }
+            if (col == 0) y0 += ch + 6; else y1 += ch + 6;
+        }
+        return super.mouseClicked(mx, my, btn);
+    }
+
+    @Override
+    public boolean charTyped(char chr, int mod) {
+        if (typingSearch) { search += chr; return true; }
+        if (typingCfg && (Character.isLetterOrDigit(chr) || chr == '_' || chr == '-')) { cfgIn += chr; return true; }
+        return super.charTyped(chr, mod);
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int mod) {
+        if (typingSearch && key == GLFW.GLFW_KEY_BACKSPACE && !search.isEmpty()) { search = search.substring(0, search.length() - 1); return true; }
+        if (typingCfg && key == GLFW.GLFW_KEY_BACKSPACE && !cfgIn.isEmpty()) { cfgIn = cfgIn.substring(0, cfgIn.length() - 1); return true; }
+        return super.keyPressed(key, scan, mod);
+    }
+
+    @Override
+    public boolean isPauseScreen() { return false; }
+
+    public static void roundRect(GuiGraphics ctx, int x, int y, int w, int h, int r, int c) { GuiHelper.roundRect(ctx, x, y, w, h, r, c); }
+    public static void circle(GuiGraphics ctx, int cx, int cy, int r, int c) { GuiHelper.circle(ctx, cx, cy, r, c); }
+}
