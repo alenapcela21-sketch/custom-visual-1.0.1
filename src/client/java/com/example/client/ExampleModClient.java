@@ -3,13 +3,8 @@ package com.example.client;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.TitleScreen;
-import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
-import net.minecraft.client.gui.screen.option.OptionsScreen;
-import net.minecraft.client.gui.screen.world.SelectWorldScreen;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
@@ -28,12 +23,6 @@ public class ExampleModClient implements ClientModInitializer {
                 GLFW.GLFW_KEY_RIGHT_SHIFT,
                 "category.k3d"
         ));
-
-        ScreenEvents.AFTER_INIT.register((client, screen, scaledWidth, scaledHeight) -> {
-            if (screen instanceof TitleScreen) {
-                client.setScreen(new K3dTitleScreen());
-            }
-        });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (openGuiKey.wasPressed()) {
@@ -113,8 +102,7 @@ public class ExampleModClient implements ClientModInitializer {
 
             int profY = startY + totalH - 40;
             ctx.fill(startX + 10, profY, startX + sideW - 10, profY + 30, 0xFF181D2B);
-            String username = client != null && client.getSession() != null ? client.getSession().getUsername() : "Player";
-            ctx.drawTextWithShadow(textRenderer, username, startX + 16, profY + 5, 0xFFFFFFFF);
+            ctx.drawTextWithShadow(textRenderer, "Player", startX + 16, profY + 5, 0xFFFFFFFF);
             ctx.drawTextWithShadow(textRenderer, "Subscription Free", startX + 16, profY + 16, 0xFF7B869C);
             ctx.fill(startX + 16, profY + 26, startX + sideW - 16, profY + 28, accentColor);
 
@@ -208,10 +196,4 @@ public class ExampleModClient implements ClientModInitializer {
             return false;
         }
     }
-
-    public static class K3dTitleScreen extends Screen {
-        public K3dTitleScreen() {
-            super(Text.literal("K3D Visuals"));
-        }
-
-    }
+}
