@@ -40,7 +40,7 @@ public class ExampleModClient implements ClientModInitializer {
                 client.setScreen(new K3dClickGui());
             }
             if (autoSprintEnabled && client.player != null) {
-                if (client.player.forwardSpeed > 0
+                if (client.options.forwardKey.isPressed()
                         && !client.player.isSneaking()
                         && !client.player.horizontalCollision
                         && client.player.getHungerManager().getFoodLevel() > 6) {
@@ -215,4 +215,3 @@ public class ExampleModClient implements ClientModInitializer {
         }
 
         @Override
-        public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
