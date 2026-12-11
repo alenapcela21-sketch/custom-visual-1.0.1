@@ -57,17 +57,26 @@ public class VisualSystem {
 
     public static final Map<String, VisualModule> MODULES = new LinkedHashMap<>();
 
-    static {
+       static {
         MODULES.put("AutoSprint", new VisualModule("AutoSprint", "Movement", true, 0xFF5B8DEF, null, false));
+        MODULES.put("NoHurtCam", new VisualModule("NoHurtCam", "Player", true, 0xFF5B8DEF, null, false));
+
         MODULES.put("Watermark", new VisualModule("Watermark", "Visual", true, 0xFF5B8DEF, null, false));
+        MODULES.put("ArrayList", new VisualModule("ArrayList", "Visual", true, 0xFF5B8DEF, null, false));
         MODULES.put("TargetHUD", new VisualModule("TargetHUD", "Visual", true, 0xFF5B8DEF, null, false));
         MODULES.put("Keystrokes", new VisualModule("Keystrokes", "Visual", true, 0xFF5B8DEF, null, false));
+        MODULES.put("Crosshair", new VisualModule("Crosshair", "Visual", true, 0xFF5B8DEF, null, false));
+        MODULES.put("FullBright", new VisualModule("FullBright", "Visual", true, 0xFFF5A623, null, false));
         MODULES.put("JumpCircles", new VisualModule("JumpCircles", "Visual", true, 0xFF5B8DEF, null, false));
-        MODULES.put("HitParticles", new VisualModule("HitParticles", "Visual", true, 0xFF5B8DEF, null, false));
-        MODULES.put("WorldVisuals", new VisualModule("WorldVisuals", "Visual", true, 0xFF5B8DEF, null, false));
-        MODULES.put("Custom World", new VisualModule("Custom World", "Visual", true, 0xFF9B59B6, "Частицы", true, "Звезды", "Снежинки", "Искры"));
+        MODULES.put("HitParticles", new VisualModule("HitParticles", "Visual", true, 0xFFFF6B6B, null, false));
+        MODULES.put("WorldVisuals", new VisualModule("WorldVisuals", "Visual", true, 0xFF2ECC71, null, false));
+        MODULES.put("Custom World", new VisualModule("Custom World", "Visual", true, 0xFF5B8DEF, "Частицы", true, "Цветные", "Снежинки", "Искры"));
+        MODULES.put("ViewModel", new VisualModule("ViewModel", "Visual", true, 0xFF5B8DEF, null, false));
         MODULES.put("Animations", new VisualModule("Animations", "Visual", true, 0xFF5B8DEF, null, false, "Плавная", "Разбивания"));
     }
+ 
+        
+    
 
     public static VisualModule getModule(String name) {
         return MODULES.get(name);
