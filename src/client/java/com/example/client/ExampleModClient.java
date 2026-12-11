@@ -203,7 +203,12 @@ public class ExampleModClient implements ClientModInitializer {
             ctx.fill(x + w - 1, y, x + w, y + h, color);
         }
 
-        @Override
+        @Override        private boolean over(double mx, double my, int x, int y, int w, int h) {
+            return mx >= x && mx <= x + w && my >= y && my <= y + h;
+        }
+    }
+}
+
         public boolean shouldPause() {
             return false;
         }
