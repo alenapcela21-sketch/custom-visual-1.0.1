@@ -77,7 +77,11 @@ public class ExampleModClient implements ClientModInitializer {
             VisualSystem.VisualModule sprint = VisualSystem.getModule("AutoSprint");
             if (sprint != null && sprint.enabled && client.options.keyUp.isDown() && !client.player.isShiftKeyDown() && !client.player.horizontalCollision && client.player.getFoodData().getFoodLevel() != 0) {
                 client.player.setSprinting(true);
+            }            VisualSystem.VisualModule fb = VisualSystem.getModule("FullBright");
+            if (fb != null && fb.enabled) {
+                client.options.gamma().set(16.0);
             }
+
 
             VisualSystem.VisualModule jumpMod = VisualSystem.getModule("JumpCircles");
             if (jumpMod != null && jumpMod.enabled) {
