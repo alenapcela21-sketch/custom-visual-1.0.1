@@ -153,7 +153,36 @@ public class ExampleModClient implements ClientModInitializer {
                 float hpRatio = Math.max(0f, Math.min(1f, VisualSystem.lastTarget.getHealth() / VisualSystem.lastTarget.getMaxHealth()));
                 CustomVisualClickGui.roundRect(ctx, tx + 8, ty + 20, 104, 6, 3, 0xFF252B3B);
                 CustomVisualClickGui.roundRect(ctx, tx + 8, ty + 20, (int) (104 * hpRatio), 6, 3, th.color);
+            }            // ArrayList (список включенных функций справа сверху)
+            VisualSystem.VisualModule al = VisualSystem.getModule("ArrayList");
+            if (al != null && al.enabled) {
+                int screenW = client.getWindow().getGuiScaledWidth();
+                int ay = 8;
+                for (VisualSystem.VisualModule m : VisualSystem.MODULES.values()) {
+                    if (!m.enabled) continue;
+                    int tw = client.font.width(m.name);
+                    int ax = screenW - tw - 16;
+                    CustomVisualClickGui.roundRect(ctx, ax, ay, tw + 10, 14, 4, 0xC8131722);
+                    CustomVisualClickGui.roundRect(ctx, screenW - 8, ay, 2, 14, 1, al.color);
+                    ctx.drawString(client.font, m.name, ax + 4, ay + 3, 0xFFFFFFFF, true);
+                    ay += 16;
+                }
             }
+
+            // Crosshair (динамический прицел по центру экрана)
+            VisualSystem.VisualModule ch = VisualSystem.getModule("Crosshair");
+            if (ch != null && ch.enabled) {
+                int cx = client.getWindow().getGuiScaledWidth() / 2;
+                int cy = client.getWindow().getGuiScaledHeight() / 2;
+                int gap = (System.currentTimeMillis() - VisualSystem.lastAttackTime < 250) ? 7 : 4;
+                int len = 5;
+                ctx.fill(cx - gap - len, cy, cx - gap, cy + 1, ch.color);
+                ctx.fill(cx + gap + 1, cy, cx + gap + len + 1, cy + 1, ch.color);
+                ctx.fill(cx, cy - gap - len, cx + 1, cy - gap, ch.color);
+                ctx.fill(cx, cy + gap + 1, cx + 1, cy + gap + len + 1, ch.color);
+                ctx.fill(cx, cy, cx + 1, cy + 1, 0xFFFFFFFF);
+            }
+
         });
     }
 
