@@ -1,160 +1,185 @@
 package com.example.client;
 
-import com.mojang.blaze3d.platform.InputConstants;
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
-import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
-import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
+import com.mojang.math.Axis;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
-
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 
-public class ExampleModClient implements ClientModInitializer {
-    private static KeyMapping openGuiKey;
-    private static final Random RANDOM = new Random();
+public class CustomVisualClickGui extends Screen {
+    private String selCat = "Visual", expMod = null, search = "", cfgIn = "", status = "";
+    private boolean typingSearch = false, typingCfg = false;
+    private final long openTime = System.currentTimeMillis();
+    private long tabTime = System.currentTimeMillis();
+    private final int[] accents = {0xFF5B8DEF, 0xFFF5A623, 0xFF2ECC71, 0xFFFF6B6B, 0xFF9B59B6, 0xFFD2B4DE};
+    private final String[] cats = {"Combat", "Movement", "Player", "Visual", "Configs"};
+
+    public CustomVisualClickGui() { super(Component.literal("custom visual")); }
+
+    private float animProg(long st) {
+        VisualSystem.VisualModule a = VisualSystem.getModule("Animations");
+        if (a == null || !a.enabled) return 1.0f;
+        float t = Math.min(1.0f, (System.currentTimeMillis() - st) / 260.0f);
+        return 1.0f - (float) Math.pow(1.0f - t, 3.0f);
+    }
+
+    private void applyAnim(GuiGraphics ctx, int cx, int cy, float p, int idx) {
+        VisualSystem.VisualModule a = VisualSystem.getModule("Animations");
+        if (a == null || !a.enabled || p >= 1.0f) return;
+        float inv = 1.0f - p;
+        if (a.getCurrentMode().equals("Разбивания")) {
+            ctx.pose().translate(cx + ((idx % 3) - 1) * 45.0f * inv, cy + (((idx / 2) % 3) - 1) * 35.0f * inv, 0);
+            ctx.pose().mulPose(Axis.ZP.rotationDegrees(((idx % 2 == 0) ? 14.0f : -14.0f) * inv));
+            ctx.pose().scale(0.8f + 0.2f * p, 0.8f + 0.2f * p, 1.0f);
+            ctx.pose().translate(-cx, -cy, 0);
+        } else {
+            ctx.pose().translate(cx, cy, 0);
+            ctx.pose().scale(0.9f + 0.1f * p, 0.9f + 0.1f * p, 1.0f);
+            ctx.pose().translate(-cx, -cy, 0);
+        }
+    }
 
     @Override
-    public void onInitializeClient() {
-        VisualSystem.loadConfig("default");
-        openGuiKey = KeyBindingHelper.registerKeyBinding(new KeyMapping("key.customvisual.gui", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, "category.customvisual"));
+    public void render(GuiGraphics ctx, int mx, int my, float delta) {
+        ctx.fill(0, 0, width, height, 0x88080B12);
+        int w = 560, h = 340, sx = (width - w) / 2, sy = (height - h) / 2 + 12;
+        float op = animProg(openTime), tp = animProg(tabTime);
 
-        ClientSendMessageEvents.ALLOW_CHAT.register(message -> {
-            String msg = message.trim();
-            if (msg.startsWith(".cfg") || msg.startsWith(".config")) {
-                String[] args = msg.split("\\s+");
-                if (args.length >= 2) {
-                    String act = args[1].toLowerCase();
-                    String cfg = args.length >= 3 ? args[2] : "default";
-                    if (act.equals("save")) {
-                        VisualSystem.sendChatFeedback(VisualSystem.saveConfig(cfg) ? "Конфиг §a" + cfg + " §fсохранен!" : "§cОшибка сохранения.");
-                        return false;
-                    } else if (act.equals("load")) {
-                        VisualSystem.sendChatFeedback(VisualSystem.loadConfig(cfg) ? "Конфиг §a" + cfg + " §fзагружен!" : "§cКонфиг не найден.");
-                        return false;
-                    } else if (act.equals("list")) {
-                        List<String> cfgs = VisualSystem.getConfigList();
-                        VisualSystem.sendChatFeedback("Конфиги: §e" + (cfgs.isEmpty() ? "пусто" : String.join(", ", cfgs)));
-                        return false;
-                    }
+        ctx.pose().pushPose();
+        applyAnim(ctx, width / 2, sy - 20, op, 1);
+        int px = (width - 148) / 2, py = sy - 32;
+        roundRect(ctx, px, py, 148, 24, 11, 0xEE131722);
+        for (int i = 0; i != accents.length; i++) {
+            if (VisualSystem.accentColor == accents[i]) circle(ctx, px + 18 + i * 22, py + 12, 8, 0xFFFFFFFF);
+            circle(ctx, px + 18 + i * 22, py + 12, 6, accents[i]);
+        }
+        ctx.pose().popPose();
+
+        int sw = 155;
+        ctx.pose().pushPose();
+        applyAnim(ctx, sx + sw / 2, sy + h / 2, op, 0);
+        roundRect(ctx, sx, sy, sw, h, 12, 0xF2131722);
+        roundRect(ctx, sx + 10, sy + 10, 96, 22, 6, 0xFF1B2030);
+        ctx.drawString(font, "♛ custom visual", sx + 15, sy + 17, VisualSystem.accentColor, true);
+        roundRect(ctx, sx + 110, sy + 10, 35, 22, 6, 0xFF1B2030);
+        ctx.drawString(font, "1.21.4", sx + 113, sy + 17, 0xFF9AA5B8, true);
+        ctx.drawString(font, "CATEGORIES", sx + 14, sy + 42, 0xFF5A657D, true);
+
+        int cy = sy + 56;
+        for (String c : cats) {
+            boolean act = c.equals(selCat);
+            if (act) {
+                roundRect(ctx, sx + 8, cy, sw - 16, 22, 7, 0xFF1E2536);
+                roundRect(ctx, sx + 10, cy + 4, 3, 14, 1, VisualSystem.accentColor);
+            }
+            ctx.drawString(font, c, sx + 20, cy + 7, act ? 0xFFFFFFFF : 0xFF8C96AA, true);
+            cy += 26;
+        }
+        roundRect(ctx, sx + 10, sy + h - 72, sw - 20, 22, 7, 0xFF1B2030);
+        ctx.drawString(font, search.isEmpty() ? "Search..." : search, sx + 17, sy + h - 65, search.isEmpty() ? 0xFF5A657D : 0xFFFFFFFF, true);
+        roundRect(ctx, sx + 10, sy + h - 42, sw - 20, 32, 8, 0xFF181D2B);
+        ctx.drawString(font, minecraft != null ? minecraft.getUser().getName() : "Player", sx + 16, sy + h - 37, 0xFFFFFFFF, true);
+        ctx.drawString(font, "Custom Visual Free", sx + 16, sy + h - 26, 0xFF7B869C, true);
+        roundRect(ctx, sx + 16, sy + h - 16, sw - 32, 2, 1, VisualSystem.accentColor);
+        ctx.pose().popPose();
+
+        int mxX = sx + sw + 8, mw = w - sw - 8;
+        ctx.pose().pushPose();
+        applyAnim(ctx, mxX + mw / 2, sy + h / 2, op, 2);
+        roundRect(ctx, mxX, sy, mw, h, 12, 0xF2131722);
+        ctx.drawString(font, "♛ custom visual / Categories / " + selCat, mxX + 14, sy + 14, 0xFF8C96AA, true);
+        ctx.pose().popPose();
+
+        if (selCat.equals("Configs")) {
+            ctx.pose().pushPose();
+            applyAnim(ctx, mxX + mw / 2, sy + h / 2, tp, 3);
+            int bx = mxX + 14, by = sy + 38, iw = mw - 95;
+            roundRect(ctx, bx, by, iw, 24, 7, 0xFF1B2030);
+            ctx.drawString(font, cfgIn.isEmpty() ? (typingCfg ? "|" : "Имя конфига...") : cfgIn, bx + 10, by + 8, cfgIn.isEmpty() ? 0xFF6B768C : 0xFFFFFFFF, true);
+            roundRect(ctx, bx + iw + 8, by, 60, 24, 7, VisualSystem.accentColor);
+            ctx.drawString(font, "Save", bx + iw + 26, by + 8, 0xFFFFFFFF, true);
+            ctx.drawString(font, status.isEmpty() ? "Чат: .cfg save имя | .cfg load имя" : status, bx, by + 30, 0xFF8C96AA, true);
+            int ly = by + 48;
+            for (String cfg : VisualSystem.getConfigList()) {
+                roundRect(ctx, bx, ly, mw - 28, 26, 7, 0xFF1B2030);
+                ctx.drawString(font, cfg + ".cfg", bx + 10, ly + 9, 0xFFFFFFFF, true);
+                roundRect(ctx, mxX + mw - 104, ly + 4, 42, 18, 5, 0xFF283655);
+                ctx.drawString(font, "Load", mxX + mw - 94, ly + 9, VisualSystem.accentColor, true);
+                roundRect(ctx, mxX + mw - 56, ly + 4, 34, 18, 5, 0xFF3B2228);
+                ctx.drawString(font, "Del", mxX + mw - 47, ly + 9, 0xFFFF6B6B, true);
+                ly += 32;
+            }
+            ctx.pose().popPose();
+            return;
+        }
+
+        List<VisualSystem.VisualModule> vis = new ArrayList<>();
+        for (VisualSystem.VisualModule m : VisualSystem.MODULES.values()) {
+            if ((search.isEmpty() ? m.category.equalsIgnoreCase(selCat) : true) && (search.isEmpty() || m.name.toLowerCase().contains(search.toLowerCase()))) vis.add(m);
+        }
+
+        int cw = (mw - 36) / 2, y0 = sy + 38, y1 = sy + 38;
+        for (int i = 0; i != vis.size(); i++) {
+            VisualSystem.VisualModule m = vis.get(i);
+            int col = i % 2, cx = mxX + 14 + col * (cw + 8), cardY = (col == 0) ? y0 : y1;
+            boolean exp = m.name.equals(expMod);
+            int ch = exp ? (56 + (m.extraName != null ? 20 : 0) + (m.modes != null && m.modes.length != 0 ? 20 : 0)) : 28;
+
+            ctx.pose().pushPose();
+            applyAnim(ctx, cx + cw / 2, cardY + ch / 2, tp, i + 4);
+            roundRect(ctx, cx, cardY, cw, ch, 8, 0xFF1B2030);
+            ctx.drawString(font, m.name, cx + 10, cardY + 10, m.enabled ? m.color : 0xFFD0D7E5, true);
+            roundRect(ctx, cx + cw - 44, cardY + 8, 24, 12, 6, m.enabled ? 0xFF283655 : 0xFF252B3B);
+            circle(ctx, m.enabled ? cx + cw - 26 : cx + cw - 38, cardY + 14, 4, m.enabled ? m.color : 0xFF6B768C);
+            ctx.drawString(font, exp ? "⌃" : "⌄", cx + cw - 13, cardY + 9, 0xFF7B869C, true);
+
+            if (exp) {
+                int oy = cardY + 34;
+                ctx.drawString(font, "Цвет:", cx + 10, oy, 0xFF8C96AA, true);
+                for (int c = 0; c != accents.length; c++) {
+                    if (m.color == accents[c]) circle(ctx, cx + 46 + c * 18, oy + 4, 6, 0xFFFFFFFF);
+                    circle(ctx, cx + 46 + c * 18, oy + 4, 4, accents[c]);
                 }
-                VisualSystem.sendChatFeedback("Используй: §e.cfg save имя §fили §e.cfg load имя");
-                return false;
-            }
-            return true;
-        });
-
-        AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
-            if (world.isClientSide && entity instanceof LivingEntity living) {
-                VisualSystem.lastTarget = living;
-                VisualSystem.lastAttackTime = System.currentTimeMillis();
-                VisualSystem.VisualModule hit = VisualSystem.getModule("HitParticles");
-                if (hit != null && hit.enabled) {
-                    for (int i = 0; i != 12; i++) {
-                        world.addParticle(ParticleTypes.CRIT, entity.getX(), entity.getY() + 1.0, entity.getZ(), (RANDOM.nextDouble() - 0.5) * 0.3, 0.2, (RANDOM.nextDouble() - 0.5) * 0.3);
-                    }
+                if (m.extraName != null) {
+                    oy += 20;
+                    ctx.drawString(font, m.extraName, cx + 10, oy, 0xFFBCC5D6, true);
+                    roundRect(ctx, cx + cw - 30, oy - 1, 20, 10, 5, m.extraToggle ? m.color : 0xFF252B3B);
+                    circle(ctx, m.extraToggle ? cx + cw - 15 : cx + cw - 25, oy + 4, 3, 0xFFFFFFFF);
+                }
+                if (m.modes != null && m.modes.length != 0) {
+                    oy += 20;
+                    ctx.drawString(font, "Тип:", cx + 10, oy, 0xFFBCC5D6, true);
+                    String mt = m.getCurrentMode();
+                    int tw = font.width(mt);
+                    roundRect(ctx, cx + cw - tw - 18, oy - 2, tw + 10, 13, 4, 0xFF252B3B);
+                    ctx.drawString(font, mt, cx + cw - tw - 13, oy, m.color, true);
                 }
             }
-            return InteractionResult.PASS;
-        });
-
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (openGuiKey.consumeClick()) {
-                client.setScreen(new CustomVisualClickGui());
-            }
-            if (client.player == null || client.level == null) return;
-
-            VisualSystem.VisualModule sprint = VisualSystem.getModule("AutoSprint");
-            if (sprint != null && sprint.enabled && client.options.keyUp.isDown() && !client.player.isShiftKeyDown() && !client.player.horizontalCollision && client.player.getFoodData().getFoodLevel() != 0) {
-                client.player.setSprinting(true);
-            }
-
-            VisualSystem.VisualModule jumpMod = VisualSystem.getModule("JumpCircles");
-            if (jumpMod != null && jumpMod.enabled) {
-                boolean g = client.player.onGround();
-                if (VisualSystem.wasOnGround && !g && client.player.getDeltaMovement().y != 0) {
-                    for (int i = 0; i != 24; i++) {
-                        double ang = (2 * Math.PI * i) / 24.0;
-                        client.level.addParticle(ParticleTypes.END_ROD, client.player.getX() + Math.cos(ang) * 0.7, client.player.getY() + 0.05, client.player.getZ() + Math.sin(ang) * 0.7, Math.cos(ang) * 0.04, 0, Math.sin(ang) * 0.04);
-                    }
-                }
-                VisualSystem.wasOnGround = g;
-            }
-
-            VisualSystem.VisualModule worldMod = VisualSystem.getModule("WorldVisuals");
-            if (worldMod != null && worldMod.enabled) {
-                VisualSystem.trailPoints.add(client.player.position());
-                if (VisualSystem.trailPoints.size() == 26) VisualSystem.trailPoints.remove(0);
-                for (int i = 0; i != VisualSystem.trailPoints.size(); i++) {
-                    if (i % 3 == 0) {
-                        Vec3 p = VisualSystem.trailPoints.get(i);
-                        client.level.addParticle(ParticleTypes.ELECTRIC_SPARK, p.x, p.y + 0.1, p.z, 0, 0, 0);
-                    }
-                }
-            } else {
-                VisualSystem.trailPoints.clear();
-            }
-
-            VisualSystem.VisualModule cw = VisualSystem.getModule("Custom World");
-            if (cw != null && cw.enabled && cw.extraToggle) {
-                ParticleOptions pt = switch (cw.getCurrentMode()) {
-                    case "Снежинки" -> ParticleTypes.SNOWFLAKE;
-                    case "Искры" -> ParticleTypes.FLAME;
-                    default -> ParticleTypes.END_ROD;
-                };
-                for (int i = 0; i != 3; i++) {
-                    client.level.addParticle(pt, client.player.getX() + (RANDOM.nextDouble() - 0.5) * 16.0, client.player.getY() + RANDOM.nextDouble() * 8.0, client.player.getZ() + (RANDOM.nextDouble() - 0.5) * 16.0, 0, -0.02, 0);
-                }
-            }
-        });
-
-        HudRenderCallback.EVENT.register((ctx, tickDelta) -> {
-            Minecraft client = Minecraft.getInstance();
-            if (client.player == null || client.options.hideGui) return;
-
-            VisualSystem.VisualModule wm = VisualSystem.getModule("Watermark");
-            if (wm != null && wm.enabled) {
-                String text = "♛ custom visual  |  " + client.getUser().getName() + "  |  " + client.getFps() + " FPS";
-                int w = client.font.width(text) + 14;
-                CustomVisualClickGui.roundRect(ctx, 8, 8, w, 18, 6, 0xD0131722);
-                CustomVisualClickGui.roundRect(ctx, 8, 8, 3, 18, 1, wm.color);
-                ctx.drawString(client.font, text, 15, 13, 0xFFFFFFFF, true);
-            }
-
-            VisualSystem.VisualModule ks = VisualSystem.getModule("Keystrokes");
-            if (ks != null && ks.enabled) {
-                int kx = 8, ky = 34;
-                drawKeyBox(ctx, client, "W", kx + 22, ky, 20, 20, client.options.keyUp.isDown(), ks.color);
-                drawKeyBox(ctx, client, "A", kx, ky + 22, 20, 20, client.options.keyLeft.isDown(), ks.color);
-                drawKeyBox(ctx, client, "S", kx + 22, ky + 22, 20, 20, client.options.keyDown.isDown(), ks.color);
-                drawKeyBox(ctx, client, "D", kx + 44, ky + 22, 20, 20, client.options.keyRight.isDown(), ks.color);
-                drawKeyBox(ctx, client, "SPACE", kx, ky + 44, 64, 16, client.options.keyJump.isDown(), ks.color);
-            }
-
-            VisualSystem.VisualModule th = VisualSystem.getModule("TargetHUD");
-            if (th != null && th.enabled && VisualSystem.lastTarget != null && VisualSystem.lastTarget.isAlive() && (System.currentTimeMillis() - VisualSystem.lastAttackTime != 4000)) {
-                int tx = client.getWindow().getGuiScaledWidth() / 2 + 15, ty = client.getWindow().getGuiScaledHeight() / 2 + 15;
-                CustomVisualClickGui.roundRect(ctx, tx, ty, 120, 34, 8, 0xD8131722);
-                ctx.drawString(client.font, VisualSystem.lastTarget.getName().getString(), tx + 8, ty + 6, 0xFFFFFFFF, true);
-                float hpRatio = Math.max(0f, Math.min(1f, VisualSystem.lastTarget.getHealth() / VisualSystem.lastTarget.getMaxHealth()));
-                CustomVisualClickGui.roundRect(ctx, tx + 8, ty + 20, 104, 6, 3, 0xFF252B3B);
-                CustomVisualClickGui.roundRect(ctx, tx + 8, ty + 20, (int) (104 * hpRatio), 6, 3, th.color);
-            }
-        });
+            ctx.pose().popPose();
+            if (col == 0) y0 += ch + 6; else y1 += ch + 6;
+        }
     }
 
-    private static void drawKeyBox(GuiGraphics ctx, Minecraft client, String label, int x, int y, int w, int h, boolean pressed, int color) {
-        CustomVisualClickGui.roundRect(ctx, x, y, w, h, 5, pressed ? color : 0xB0131722);
-        ctx.drawString(client.font, label, x + (w - client.font.width(label)) / 2, y + (h - 8) / 2, 0xFFFFFFFF, true);
-    }
-}
+    @Override
+    public boolean mouseClicked(double mx, double my, int btn) {
+        int w = 560, h = 340, sx = (width - w) / 2, sy = (height - h) / 2 + 12;
+        int px = (width - 148) / 2, py = sy - 32;
+        for (int i = 0; i != accents.length; i++) {
+            if (Math.hypot(mx - (px + 18 + i * 22), my - (py + 12)) <= 8) { VisualSystem.accentColor = accents[i]; return true; }
+        }
+        int sw = 155, cy = sy + 56;
+        for (String c : cats) {
+            if (mx >= sx + 8 && mx <= sx + sw - 8 && my >= cy && my <= cy + 22) { selCat = c; expMod = null; typingCfg = false; tabTime = System.currentTimeMillis(); return true; }
+            cy += 26;
+        }
+        typingSearch = (mx >= sx + 10 && mx <= sx + sw - 10 && my >= sy + h - 72 && my <= sy + h - 50);
+        if (typingSearch) typingCfg = false;
+
+        int mxX = sx + sw + 8, mw = w - sw - 8;
+        if (selCat.equals("Configs")) {
+            int bx = mxX + 14, by = sy + 38, iw = mw - 95;
+            typingCfg = (mx >= bx && mx <= bx + iw && my >= by && my <= by + 24);
+            if (typingCfg) typingSearch = false;
+            if (mx >= bx + iw + 8 && mx <= bx + iw + 68 && my >= by && my <= by + 24) {
