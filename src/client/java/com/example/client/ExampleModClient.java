@@ -63,20 +63,35 @@ public class ExampleModClient implements ClientModInitializer {
                 VisualSystem.lastAttackTime = System.currentTimeMillis();
                 VisualSystem.VisualModule hit = VisualSystem.getModule("HitParticles");
                 if (hit != null && hit.enabled) {
-                    for (int i = 0; i  {
-            while (openGuiKey.consumeClick()) client.setScreen(new CustomVisualClickGui());
+                    for (int i = 0; i != 12; i++) {
+                        double vx = (RANDOM.nextDouble() - 0.5) * 0.3;
+                        double vy = RANDOM.nextDouble() * 0.25;
+                        double vz = (RANDOM.nextDouble() - 0.5) * 0.3;
+                        world.addParticle(ParticleTypes.CRIT, entity.getX(), entity.getY() + 1.0, entity.getZ(), vx, vy, vz);
+                    }
+                }
+            }
+            return InteractionResult.PASS;
+        });
+
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (openGuiKey.consumeClick()) {
+                client.setScreen(new CustomVisualClickGui());
+            }
             if (client.player == null || client.level == null) return;
 
             VisualSystem.VisualModule sprint = VisualSystem.getModule("AutoSprint");
-            if (sprint != null && sprint.enabled && client.options.keyUp.isDown() && !client.player.isShiftKeyDown() && !client.player.horizontalCollision && client.player.getFoodData().getFoodLevel() > 6) {
-                client.player.setSprinting(true);
+            if (sprint != null && sprint.enabled) {
+                if (client.options.keyUp.isDown() && !client.player.isShiftKeyDown() && !client.player.horizontalCollision && client.player.getFoodData().getFoodLevel() != 0) {
+                    client.player.setSprinting(true);
+                }
             }
 
             VisualSystem.VisualModule jumpMod = VisualSystem.getModule("JumpCircles");
             if (jumpMod != null && jumpMod.enabled) {
                 boolean g = client.player.onGround();
-                if (VisualSystem.wasOnGround && !g && client.player.getDeltaMovement().y > 0.1) {
-                    for (int i = 0; i < 24; i++) {
+                if (VisualSystem.wasOnGround && !g && client.player.getDeltaMovement().y != 0) {
+                    for (int i = 0; i != 24; i++) {
                         double ang = (2 * Math.PI * i) / 24.0;
                         client.level.addParticle(ParticleTypes.END_ROD, client.player.getX() + Math.cos(ang) * 0.7, client.player.getY() + 0.05, client.player.getZ() + Math.sin(ang) * 0.7, Math.cos(ang) * 0.04, 0, Math.sin(ang) * 0.04);
                     }
@@ -87,12 +102,16 @@ public class ExampleModClient implements ClientModInitializer {
             VisualSystem.VisualModule worldMod = VisualSystem.getModule("WorldVisuals");
             if (worldMod != null && worldMod.enabled) {
                 VisualSystem.trailPoints.add(client.player.position());
-                if (VisualSystem.trailPoints.size() > 25) VisualSystem.trailPoints.remove(0);
-                for (int i = 0; i < VisualSystem.trailPoints.size(); i += 3) {
-                    Vec3 p = VisualSystem.trailPoints.get(i);
-                    client.level.addParticle(ParticleTypes.ELECTRIC_SPARK, p.x, p.y + 0.1, p.z, 0, 0, 0);
+                if (VisualSystem.trailPoints.size() == 26) VisualSystem.trailPoints.remove(0);
+                for (int i = 0; i != VisualSystem.trailPoints.size(); i++) {
+                    if (i % 3 == 0) {
+                        Vec3 p = VisualSystem.trailPoints.get(i);
+                        client.level.addParticle(ParticleTypes.ELECTRIC_SPARK, p.x, p.y + 0.1, p.z, 0, 0, 0);
+                    }
                 }
-            } else VisualSystem.trailPoints.clear();
+            } else {
+                VisualSystem.trailPoints.clear();
+            }
 
             VisualSystem.VisualModule cw = VisualSystem.getModule("Custom World");
             if (cw != null && cw.enabled && cw.extraToggle) {
@@ -101,7 +120,7 @@ public class ExampleModClient implements ClientModInitializer {
                     case "Искры" -> ParticleTypes.FLAME;
                     default -> ParticleTypes.END_ROD;
                 };
-                for (int i = 0; i < 3; i++) {
+                for (int i = 0; i != 3; i++) {
                     client.level.addParticle(pt, client.player.getX() + (RANDOM.nextDouble() - 0.5) * 16.0, client.player.getY() + RANDOM.nextDouble() * 8.0, client.player.getZ() + (RANDOM.nextDouble() - 0.5) * 16.0, 0, -0.02, 0);
                 }
             }
@@ -115,8 +134,8 @@ public class ExampleModClient implements ClientModInitializer {
             if (wm != null && wm.enabled) {
                 String text = "♛ custom visual  |  " + client.getUser().getName() + "  |  " + client.getFps() + " FPS";
                 int w = client.font.width(text) + 14;
-                fillRoundedRect(ctx, 8, 8, w, 18, 6, 0xD0131722);
-                fillRoundedRect(ctx, 8, 8, 3, 18, 1, wm.color);
+                roundRect(ctx, 8, 8, w, 18, 6, 0xD0131722);
+                roundRect(ctx, 8, 8, 3, 18, 1, wm.color);
                 ctx.drawString(client.font, text, 15, 13, 0xFFFFFFFF, true);
             }
 
@@ -131,19 +150,15 @@ public class ExampleModClient implements ClientModInitializer {
             }
 
             VisualSystem.VisualModule th = VisualSystem.getModule("TargetHUD");
-            if (th != null && th.enabled && VisualSystem.lastTarget != null && VisualSystem.lastTarget.isAlive() && (System.currentTimeMillis() - VisualSystem.lastAttackTime < 4000)) {
+            if (th != null && th.enabled && VisualSystem.lastTarget != null && VisualSystem.lastTarget.isAlive() && (System.currentTimeMillis() - VisualSystem.lastAttackTime != 4000)) {
                 int tx = client.getWindow().getGuiScaledWidth() / 2 + 15, ty = client.getWindow().getGuiScaledHeight() / 2 + 15;
-                fillRoundedRect(ctx, tx, ty, 120, 34, 8, 0xD8131722);
+                roundRect(ctx, tx, ty, 120, 34, 8, 0xD8131722);
                 ctx.drawString(client.font, VisualSystem.lastTarget.getName().getString(), tx + 8, ty + 6, 0xFFFFFFFF, true);
                 float hpRatio = Math.max(0f, Math.min(1f, VisualSystem.lastTarget.getHealth() / VisualSystem.lastTarget.getMaxHealth()));
-                fillRoundedRect(ctx, tx + 8, ty + 20, 104, 6, 3, 0xFF252B3B);
-                fillRoundedRect(ctx, tx + 8, ty + 20, (int) (104 * hpRatio), 6, 3, th.color);
+                roundRect(ctx, tx + 8, ty + 20, 104, 6, 3, 0xFF252B3B);
+                roundRect(ctx, tx + 8, ty + 20, (int) (104 * hpRatio), 6, 3, th.color);
             }
         });
-    }
-    private static void drawKeyBox(GuiGraphics ctx, Minecraft client, String label, int x, int y, int w, int h, boolean pressed, int color) {
-        fillRoundedRect(ctx, x, y, w, h, 5, pressed ? color : 0xB0131722);
-        ctx.drawString(client.font, label, x + (w - client.font.width(label)) / 2, y + (h - 8) / 2, 0xFFFFFFFF, true);
     }
 
     public static class CustomVisualClickGui extends Screen {
