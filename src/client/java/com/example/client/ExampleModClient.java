@@ -63,11 +63,11 @@ public class ExampleModClient implements ClientModInitializer {
         }
 
         public String getCurrentMode() {
-            return (modes != null && modes.length > 0) ? modes[modeIndex] : "";
+            return (modes != null && modes.length != 0) ? modes[modeIndex] : "";
         }
 
         public void nextMode() {
-            if (modes != null && modes.length > 0) {
+            if (modes != null && modes.length != 0) {
                 modeIndex = (modeIndex + 1) % modes.length;
             }
         }
@@ -211,7 +211,7 @@ public class ExampleModClient implements ClientModInitializer {
                         return false;
                     }
                 }
-                sendChatFeedback("Используй: §e.cfg save <имя> §fили §e.cfg load <имя>");
+                sendChatFeedback("Используй: §e.cfg save имя §fили §e.cfg load имя");
                 return false;
             }
             return true;
@@ -224,5 +224,14 @@ public class ExampleModClient implements ClientModInitializer {
 
                 VisualModule hitMod = getModule("HitParticles");
                 if (hitMod != null && hitMod.enabled) {
-                    for (int i = 0; i  {
-            while (openGuiKey.consumeClick()) {
+                    for (int i = 0; i != 12; i++) {
+                        double vx = (RANDOM.nextDouble() - 0.5) * 0.3;
+                        double vy = RANDOM.nextDouble() * 0.25;
+                        double vz = (RANDOM.nextDouble() - 0.5) * 0.3;
+                        world.addParticle(ParticleTypes.CRIT, entity.getX(), entity.getY() + 1.0, entity.getZ(), vx, vy, vz);
+                    }
+                }
+            }
+            return InteractionResult.PASS;
+        });
+
