@@ -40,7 +40,6 @@ public class ExampleModClient implements ClientModInitializer {
     private static boolean wasOnGround = true;
     private static final List<Vec3> trailPoints = new ArrayList<>();
 
-    // Папка хранения конфигов: .minecraft/config/customvisual/
     private static final Path CONFIG_DIR = FabricLoader.getInstance().getConfigDir().resolve("customvisual");
 
     public static class VisualModule {
@@ -78,7 +77,6 @@ public class ExampleModClient implements ClientModInitializer {
 
     static {
         MODULES.put("AutoSprint", new VisualModule("AutoSprint", "Movement", true, 0xFF5B8DEF, null, false));
-
         MODULES.put("Watermark", new VisualModule("Watermark", "Visual", true, 0xFF5B8DEF, null, false));
         MODULES.put("TargetHUD", new VisualModule("TargetHUD", "Visual", true, 0xFF5B8DEF, null, false));
         MODULES.put("Keystrokes", new VisualModule("Keystrokes", "Visual", true, 0xFF5B8DEF, null, false));
@@ -92,9 +90,6 @@ public class ExampleModClient implements ClientModInitializer {
         return MODULES.get(name);
     }
 
-    // ==========================================
-    // СИСТЕМА СОХРАНЕНИЯ И ЗАГРУЗКИ КОНФИГОВ
-    // ==========================================
     public static boolean saveConfig(String name) {
         try {
             String cleanName = name.trim().replaceAll("[^a-zA-Z0-9_-]", "");
@@ -179,7 +174,6 @@ public class ExampleModClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        // Попытка загрузить default.cfg при запуске
         loadConfig("default");
 
         openGuiKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
@@ -189,7 +183,6 @@ public class ExampleModClient implements ClientModInitializer {
                 "category.customvisual"
         ));
 
-        // Обработка чат-команд .cfg / .config
         ClientSendMessageEvents.ALLOW_CHAT.register(message -> {
             String msg = message.trim();
             if (msg.startsWith(".cfg") || msg.startsWith(".config")) {
@@ -200,9 +193,9 @@ public class ExampleModClient implements ClientModInitializer {
 
                     if (action.equals("save")) {
                         if (saveConfig(cfgName)) {
-                            sendChatFeedback("Конфиг §a" + cfgName + " §fуспешно сохранен!");
+                            sendChatFeedback("Конфиг §a" + cfgName + " §fсохранен!");
                         } else {
-                            sendChatFeedback("§cОшибка при сохранении конфига.");
+                            sendChatFeedback("§cОшибка сохранения.");
                         }
                         return false;
                     } else if (action.equals("load")) {
@@ -214,17 +207,16 @@ public class ExampleModClient implements ClientModInitializer {
                         return false;
                     } else if (action.equals("list")) {
                         List<String> cfgs = getConfigList();
-                        sendChatFeedback("Доступные конфиги: §e" + (cfgs.isEmpty() ? "пусто" : String.join(", ", cfgs)));
+                        sendChatFeedback("Конфиги: §e" + (cfgs.isEmpty() ? "пусто" : String.join(", ", cfgs)));
                         return false;
                     }
                 }
-                sendChatFeedback("Использование: §e.cfg save <имя> §fили §e.cfg load <имя>");
-                return false; // Блокируем отправку команды на сервер
+                sendChatFeedback("Используй: §e.cfg save <имя> §fили §e.cfg load <имя>");
+                return false;
             }
             return true;
         });
 
-        // Удары (TargetHUD + HitParticles)
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
             if (world.isClientSide && entity instanceof LivingEntity living) {
                 lastTarget = living;
