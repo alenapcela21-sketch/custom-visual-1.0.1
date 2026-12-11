@@ -203,12 +203,7 @@ public class ExampleModClient implements ClientModInitializer {
             ctx.fill(x + w - 1, y, x + w, y + h, color);
         }
 
-        @Override        private boolean over(double mx, double my, int x, int y, int w, int h) {
-            return mx >= x && mx <= x + w && my >= y && my <= y + h;
-        }
-    }
-}
-
+        @Override
         public boolean shouldPause() {
             return false;
         }
@@ -219,4 +214,4 @@ public class ExampleModClient implements ClientModInitializer {
             super(Text.literal("K3D Visuals"));
         }
 
-        @Override
+    }
