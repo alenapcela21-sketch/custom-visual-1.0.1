@@ -1,38 +1,38 @@
 package com.example.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.text.Text;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
 public class ExampleModClient implements ClientModInitializer {
     public static boolean autoSprintEnabled = true;
     public static int accentColor = 0xFF5B8DEF;
-    private static KeyBinding openGuiKey;
+    private static KeyMapping openGuiKey;
 
     @Override
     public void onInitializeClient() {
-        openGuiKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+        openGuiKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.k3d.gui",
-                InputUtil.Type.KEYSYM,
+                InputConstants.Type.KEYSYM,
                 GLFW.GLFW_KEY_RIGHT_SHIFT,
                 "category.k3d"
         ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            while (openGuiKey.wasPressed()) {
+            while (openGuiKey.consumeClick()) {
                 client.setScreen(new K3dClickGui());
             }
             if (autoSprintEnabled && client.player != null) {
-                if (client.options.forwardKey.isPressed()
-                        && !client.player.isSneaking()
+                if (client.options.keyUp.isDown()
+                        && !client.player.isShiftKeyDown()
                         && !client.player.horizontalCollision
-                        && client.player.getHungerManager().getFoodLevel() > 6) {
+                        && client.player.getFoodData().getFoodLevel() > 6) {
                     client.player.setSprinting(true);
                 }
             }
@@ -47,11 +47,11 @@ public class ExampleModClient implements ClientModInitializer {
         private final String[] categories = {"Combat", "Movement", "Player", "Render", "Misc"};
 
         public K3dClickGui() {
-            super(Text.literal("k3d"));
+            super(Component.literal("k3d"));
         }
 
         @Override
-        public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
+        public void render(GuiGraphics ctx, int mouseX, int mouseY, float delta) {
             ctx.fill(0, 0, this.width, this.height, 0x88080B12);
 
             int totalW = 540, totalH = 330;
@@ -78,11 +78,11 @@ public class ExampleModClient implements ClientModInitializer {
             drawBorder(ctx, startX, startY, sideW, totalH, 0xFF232A3B);
 
             ctx.fill(startX + 10, startY + 10, startX + 95, startY + 28, 0xFF1B2030);
-            ctx.drawTextWithShadow(textRenderer, "♛ k3d", startX + 16, startY + 15, accentColor);
+            ctx.drawString(this.font, "♛ k3d", startX + 16, startY + 15, accentColor, true);
             ctx.fill(startX + 100, startY + 10, startX + 135, startY + 28, 0xFF1B2030);
-            ctx.drawTextWithShadow(textRenderer, "1.21.4", startX + 104, startY + 15, 0xFF9AA5B8);
+            ctx.drawString(this.font, "1.21.4", startX + 104, startY + 15, 0xFF9AA5B8, true);
 
-            ctx.drawTextWithShadow(textRenderer, "VISUALS", startX + 12, startY + 40, 0xFF5A657D);
+            ctx.drawString(this.font, "VISUALS", startX + 12, startY + 40, 0xFF5A657D, true);
 
             int catY = startY + 55;
             for (String cat : categories) {
@@ -91,19 +91,19 @@ public class ExampleModClient implements ClientModInitializer {
                     ctx.fill(startX + 8, catY, startX + sideW - 8, catY + 22, 0xFF1E2536);
                     ctx.fill(startX + 4, catY + 3, startX + 6, catY + 19, accentColor);
                 }
-                ctx.drawTextWithShadow(textRenderer, cat, startX + 18, catY + 7, active ? 0xFFFFFFFF : 0xFF8C96AA);
+                ctx.drawString(this.font, cat, startX + 18, catY + 7, active ? 0xFFFFFFFF : 0xFF8C96AA, true);
                 catY += 26;
             }
 
             int searchY = startY + totalH - 68;
             ctx.fill(startX + 10, searchY, startX + sideW - 10, searchY + 20, 0xFF1B2030);
             drawBorder(ctx, startX + 10, searchY, sideW - 20, 20, searching ? accentColor : 0xFF262E42);
-            ctx.drawTextWithShadow(textRenderer, searchQuery.isEmpty() ? "Search" : searchQuery, startX + 16, searchY + 6, searchQuery.isEmpty() ? 0xFF5A657D : 0xFFFFFFFF);
+            ctx.drawString(this.font, searchQuery.isEmpty() ? "Search" : searchQuery, startX + 16, searchY + 6, searchQuery.isEmpty() ? 0xFF5A657D : 0xFFFFFFFF, true);
 
             int profY = startY + totalH - 40;
             ctx.fill(startX + 10, profY, startX + sideW - 10, profY + 30, 0xFF181D2B);
-            ctx.drawTextWithShadow(textRenderer, "Player", startX + 16, profY + 5, 0xFFFFFFFF);
-            ctx.drawTextWithShadow(textRenderer, "Subscription Free", startX + 16, profY + 16, 0xFF7B869C);
+            ctx.drawString(this.font, "Player", startX + 16, profY + 5, 0xFFFFFFFF, true);
+            ctx.drawString(this.font, "Subscription Free", startX + 16, profY + 16, 0xFF7B869C, true);
             ctx.fill(startX + 16, profY + 26, startX + sideW - 16, profY + 28, accentColor);
 
             int mainX = startX + sideW + 8;
@@ -111,7 +111,7 @@ public class ExampleModClient implements ClientModInitializer {
             ctx.fill(mainX, startY, mainX + mainW, startY + totalH, 0xF2131722);
             drawBorder(ctx, mainX, startY, mainW, totalH, 0xFF232A3B);
 
-            ctx.drawTextWithShadow(textRenderer, "♛ k3d  /  Categories  /  " + selectedCategory, mainX + 14, startY + 14, 0xFF8C96AA);
+            ctx.drawString(this.font, "♛ k3d  /  Categories  /  " + selectedCategory, mainX + 14, startY + 14, 0xFF8C96AA, true);
 
             if (selectedCategory.equals("Movement") && "autosprint".contains(searchQuery.toLowerCase())) {
                 int cardX = mainX + 14, cardY = startY + 36;
@@ -119,7 +119,7 @@ public class ExampleModClient implements ClientModInitializer {
 
                 ctx.fill(cardX, cardY, cardX + cardW, cardY + cardH, 0xFF1B2030);
                 drawBorder(ctx, cardX, cardY, cardW, cardH, 0xFF262E42);
-                ctx.drawTextWithShadow(textRenderer, "AutoSprint", cardX + 10, cardY + 9, autoSprintEnabled ? accentColor : 0xFFD0D7E5);
+                ctx.drawString(this.font, "AutoSprint", cardX + 10, cardY + 9, autoSprintEnabled ? accentColor : 0xFFD0D7E5, true);
 
                 int swW = 22, swH = 10;
                 int swX = cardX + cardW - swW - 10, swY = cardY + 8;
@@ -184,7 +184,7 @@ public class ExampleModClient implements ClientModInitializer {
             return super.keyPressed(keyCode, scanCode, modifiers);
         }
 
-        private void drawBorder(DrawContext ctx, int x, int y, int w, int h, int color) {
+        private void drawBorder(GuiGraphics ctx, int x, int y, int w, int h, int color) {
             ctx.fill(x, y, x + w, y + 1, color);
             ctx.fill(x, y + h - 1, x + w, y + h, color);
             ctx.fill(x, y, x + 1, y + h, color);
@@ -192,7 +192,7 @@ public class ExampleModClient implements ClientModInitializer {
         }
 
         @Override
-        public boolean shouldPause() {
+        public boolean isPauseScreen() {
             return false;
         }
     }
